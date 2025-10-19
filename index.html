@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshGuard - Gestión de Inventario</title>
+    <link rel="icon" type="image/png" href="./images/LOGO.jpg">
+    <!-- Carga de Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Íconos de Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Configuración de Tailwind CSS -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#111827', // Gray 900 (para botones y texto principal)
+                        'secondary': '#6B7280', // Gray 500 (para texto secundario)
+                        'accent': '#4F46E5', // Indigo 600 (para links o acentos)
+                        'background': '#F9FAFB', // Gray 50 (fondo de la app)
+                        'light-gray': '#F3F4F6', // Gray 100 (para inputs)
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos generales para simular un contenedor de app móvil */
+        body {
+            background-color: #E5E7EB; /* Gray 200 */
+            display: flex;
+            justify-content: center;
+            align-items: center; /* Centrado vertical y horizontal */
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+        }
+        #app-container {
+            width: 100%;
+            max-width: 420px;
+            height: 850px; /* Un poco más alto para mejor visualización */
+            background-color: white;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        /* Estilos para las pantallas de autenticación */
+        .auth-screen {
+            display: none; /* Ocultas por defecto */
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            background-color: white;
+            padding: 1.5rem;
+        }
+        .auth-screen.active {
+            display: flex; /* Se muestra la activa */
+        }
+        /* Estilos para las secciones de la app principal */
+        .app-section {
+            display: none; /* Ocultas por defecto */
+            height: 100%;
+        }
+        .app-section.active {
+            display: block; /* Se muestra la activa */
+        }
+        /* Estilos para modales */
+        .modal-screen {
+            transition: transform 0.3s ease-in-out;
+            transform: translateY(100%);
+            z-index: 60;
+        }
+        .modal-screen.open {
+            transform: translateY(0);
+        }
+        /* Estilos específicos para los inputs del código */
+        .code-input {
+            width: 40px;
+            height: 48px;
+            text-align: center;
+            font-size: 1.25rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            margin: 0 0.25rem;
+            caret-color: transparent; /* Oculta el cursor de texto */
+        }
+        .code-input:focus {
+            outline: none;
+            border-color: #4F46E5;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.3);
+        }
+        
+        /* Animaciones */
+        .sidebar { transition: transform 0.3s ease-in-out; transform: translateX(-100%); z-index: 50;}
+        .sidebar.open { transform: translateX(0); }
+        .overlay { transition: opacity 0.3s ease-in-out; opacity: 0; visibility: hidden; z-index: 40;}
+        .overlay.open { opacity: 1; visibility: visible; }
+        .report-card { cursor: pointer; }
+        .filter-modal { transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+
+    <!-- CONTENEDOR PARA EL FLUJO DE AUTENTicación -->
+    <div id="auth-flow-container" class="h-full w-full">
+        <!-- 1. Pantalla de Inicio (Splash) -->
+        <div id="splash-screen" data-screen="splash" class="auth-screen active justify-between">
+            <div class="flex-1 flex flex-col items-center justify-center text-center">
+                 <div class="w-40 h-40 bg-gray-200 rounded-md mb-6 -mt-8">
+    <img src="./images/LOGO.jpg" alt="">
+  </div>
+            </div>
+            <button data-navigate="login" class="w-full text-left font-semibold text-lg text-primary py-3 flex items-center justify-between">
+                <span>Login</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+            </button>
+        </div>
+        <!-- 2. Pantalla de Login -->
+       <div id="login-screen" data-screen="login" class="auth-screen justify-between">
+            <div class="flex-1">
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+
+                 <center><div class="w-40 h-40 bg-gray-200 rounded-md mb-6 -mt-8">
+    <img src="./images/LOGO.jpg" alt="">
+  </div></center>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M60 145V5H50V145H60Z"/>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M55 5C68.8071 5 80 16.1929 80 30V40H30V30C30 16.1929 41.1929 5 55 5ZM40 40H70V30C70 21.7157 63.2843 15 55 15C46.7157 15 40 21.7157 40 30V40Z"/>
+                    <path d="M40 40V55H30V40H40Z"/><path d="M70 40V55H80V40H70Z"/><path d="M55 40V55H65V40H55Z"/><path d="M145 5V145L155 140V10L145 5Z" />
+                    <path d="M140 14.75V135.25L135 137.5V12.5L140 14.75Z"/>
+                    <path d="M100 10C144.183 10 180 45.8172 180 90C180 134.183 144.183 170 100 170" stroke="currentColor" stroke-width="10" fill="none"/>
+                    <path d="M100 10C55.8172 10 20 45.8172 20 90C20 134.183 55.8172 170 100 170" stroke="currentColor" stroke-width="10" fill="none"/>
+                </svg>
+                <center><h2 class="text-3xl font-bold text-primary mb-6">Iniciar Sesión</h2></center>
+                <div class="space-y-4">
+                    <input id="email" type="email" placeholder="Email" class="w-full px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent" value="admin@admin.com">
+                    <input id="password" type="password" placeholder="Clave" class="w-full px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent" value="admin1234">
+                    <div id="login-error" class="text-red-500 text-sm hidden">Email o clave incorrecta.</div>
+                </div>
+            </div>
+            <div class="text-center">
+                <button id="login-btn" class="w-full bg-primary text-white font-semibold py-3 rounded-lg shadow-lg hover:bg-gray-800 transition">Iniciar sesión</button>
+                <a href="#" data-navigate="forgot-password" class="inline-block mt-4 text-sm text-secondary hover:text-accent">¿Olvidaste la contraseña? Click aquí</a>
+            </div>
+        </div>
+        <!-- 3. Pantalla de Restablecer Clave -->
+        <div id="forgot-password-screen" data-screen="forgot-password" class="auth-screen">
+            <button data-navigate="login" class="flex items-center text-secondary font-semibold mb-8"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>Atrás</button>
+            <h2 class="text-3xl font-bold text-primary mb-4">Restablecer clave</h2>
+            <p id="forgot-password-message" class="text-secondary mb-6">Ingresa tu email para recibir un código.</p>
+            <div>
+                <label class="text-sm font-medium text-secondary">Email</label>
+                <input id="forgot-email" type="email" class="w-full mt-1 px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent" value="admin@admin.com">
+                <p id="forgot-email-error" class="text-red-500 text-sm mt-1 hidden">Email no registrado. Ingrese otro email.</p>
+            </div>
+            <div class="mt-auto flex space-x-4"><button data-navigate="login" class="w-full bg-gray-200 text-primary font-semibold py-3 rounded-lg">Cancelar</button><button id="send-code-btn" class="w-full bg-primary text-white font-semibold py-3 rounded-lg">Enviar Código</button></div>
+        </div>
+        <!-- 4. Pantalla de Ingresar Código -->
+        <div id="enter-code-screen" data-screen="enter-code" class="auth-screen">
+             <button data-navigate="forgot-password" class="flex items-center text-secondary font-semibold mb-8"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>Atrás</button>
+            <h2 class="text-3xl font-bold text-primary mb-4">Ingresar Código</h2>
+            <p class="text-secondary mb-6">Te enviamos un código a tu email.</p>
+            <div id="code-inputs" class="flex justify-center mb-6"><input type="tel" maxlength="1" class="code-input"><input type="tel" maxlength="1" class="code-input"><input type="tel" maxlength="1" class="code-input"><input type="tel" maxlength="1" class="code-input"><input type="tel" maxlength="1" class="code-input"><input type="tel" maxlength="1" class="code-input"></div>
+            <div id="code-error-message" class="text-center text-red-500 text-sm hidden mb-4">Código Incorrecto.</div>
+            <div class="mt-auto flex items-center justify-between"><button data-navigate="login" class="bg-gray-200 text-primary font-semibold py-3 px-8 rounded-lg">Cancelar</button><div class="text-center text-secondary"><p>Tiempo restante.</p><span id="timer" class="font-bold text-primary">00:59</span></div></div>
+        </div>
+        <!-- 5. Pantalla de Crear Nueva Clave -->
+        <div id="reset-password-screen" data-screen="reset-password" class="auth-screen">
+            <h2 class="text-3xl font-bold text-primary mb-4">Crear nueva clave</h2>
+            <p class="text-secondary mb-8">Ingresa tu nueva clave segura.</p>
+            <div class="space-y-4">
+                <div><label class="text-sm font-medium text-secondary">Nueva Clave</label><input id="new-password" type="password" class="w-full px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent mt-1"></div>
+                <div><label class="text-sm font-medium text-secondary">Confirmar Clave</label><input id="confirm-password" type="password" class="w-full px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent mt-1"></div>
+                <div id="password-mismatch-error" class="text-red-500 text-sm hidden">Las claves no coinciden.</div>
+            </div>
+            <div class="mt-auto"><button id="save-password-btn" class="w-full bg-primary text-white font-semibold py-3 rounded-lg">Guardar Clave</button></div>
+        </div>
+        <!-- 6. Pantalla de Resultado -->
+        <div id="result-screen" data-screen="result" class="auth-screen items-center justify-center text-center"><div id="result-content"></div></div>
+    </div>
+    
+    <!-- PANTALLA PRINCIPAL DE LA APP -->
+    <div id="main-app" class="relative h-full w-full flex-col hidden">
+        <!-- HEADER -->
+        <header class="flex items-center justify-between p-4 bg-white border-b border-gray-200 z-30">
+            <button id="menu-toggle-btn" class="p-2 -ml-2 rounded-full text-primary hover:bg-gray-100 transition">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <h1 id="header-title" class="text-lg font-bold text-primary">FreshGuard</h1>
+            <div class="w-8 h-8 flex items-center justify-center">
+                <button id="filter-btn" class="p-1 rounded-full text-primary hover:bg-gray-100 hidden">
+                    <i class="ph-bold ph-funnel text-xl"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="flex-1 overflow-y-auto bg-background p-6 relative">
+             <!-- SECCIÓN DASHBOARD -->
+             <div data-section="dashboard" class="app-section active">
+                
+            <br>
+            <br>
+                <center><div class="w-40 h-40 bg-gray-200 rounded-md mb-6 -mt-8">
+    <img src="./images/LOGO.jpg" alt="">
+  </div></center>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M60 145V5H50V145H60Z"/>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M55 5C68.8071 5 80 16.1929 80 30V40H30V30C30 16.1929 41.1929 5 55 5ZM40 40H70V30C70 21.7157 63.2843 15 55 15C46.7157 15 40 21.7157 40 30V40Z"/>
+                    <path d="M40 40V55H30V40H40Z"/><path d="M70 40V55H80V40H70Z"/><path d="M55 40V55H65V40H55Z"/><path d="M145 5V145L155 140V10L145 5Z" />
+                    <path d="M140 14.75V135.25L135 137.5V12.5L140 14.75Z"/>
+                    <path d="M100 10C144.183 10 180 45.8172 180 90C180 134.183 144.183 170 100 170" stroke="currentColor" stroke-width="10" fill="none"/>
+                    <path d="M100 10C55.8172 10 20 45.8172 20 90C20 134.183 55.8172 170 100 170" stroke="currentColor" stroke-width="10" fill="none"/>
+                </svg>
+                <div class="text-center">
+                    <h2 class="text-2xl font-bold text-primary">Bienvenido, <span id="user-name"></span></h2>
+                    <p class="text-secondary mt-1">Resumen de Inventario</p>
+                </div>
+                <div class="mt-8 space-y-4">
+                    <div class="bg-green-50 border-green-200 text-green-800 p-4 rounded-lg shadow-sm border"><p class="font-bold">Productos totales</p><p class="text-green-600 text-sm mt-1">Cantidad / Peso</p><p id="total-summary" class="text-xl font-semibold mt-2">0 ud. / 0.00 kg.</p></div>
+                    <div class="bg-yellow-50 border-yellow-200 text-yellow-800 p-4 rounded-lg shadow-sm border"><p class="font-bold">Próximos a vencer</p><p class="text-yellow-600 text-sm mt-1">Cantidad / Peso</p><p id="expiring-summary" class="text-xl font-semibold mt-2">0 ud. / 0.00 kg.</p></div>
+                    <div class="bg-red-50 border-red-200 text-red-800 p-4 rounded-lg shadow-sm border"><p class="font-bold">Caducados</p><p class="text-red-600 text-sm mt-1">Cantidad / Peso</p><p id="expired-summary" class="text-xl font-semibold mt-2">0 ud. / 0.00 kg.</p></div>
+                </div>
+             </div>
+             <!-- SECCIÓN AGREGAR PRODUCTOS -->
+             <div data-section="agregar-productos" class="app-section">
+                <h2 class="text-2xl font-bold text-primary">Agregar Productos</h2>
+                <p class="text-secondary mt-1">Carga nuevos productos al inventario.</p>
+                <div id="agregar-productos-list" class="mt-6 space-y-3"></div>
+             </div>
+             <!-- SECCIÓN INVENTARIO -->
+             <div data-section="inventario" class="app-section">
+                <h2 class="text-2xl font-bold text-primary">Inventario</h2>
+                <p class="text-secondary mt-1">Visualiza el stock de productos cargados.</p>
+                <div id="inventario-list" class="mt-6 space-y-3"></div>
+             </div>
+             <!-- SECCIÓN REPORTES -->
+             <div data-section="reportes" class="app-section">
+                <h2 class="text-2xl font-bold text-primary">Reportes</h2>
+                <p class="text-secondary mt-1">Historial de actividad reciente.</p>
+                <div id="reports-log" class="mt-6 space-y-3"></div>
+             </div>
+             <!-- Botón Flotante para Agregar Producto -->
+            <button id="add-product-fab" class="hidden absolute bottom-8 right-8 bg-accent text-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg hover:bg-indigo-700 transition z-30">
+                <i class="ph-bold ph-plus text-2xl"></i>
+            </button>
+        </main>
+        
+        <!-- MENÚ HAMBURGUESA LATERAL (Sidebar) -->
+        <nav id="sidebar" class="sidebar absolute top-0 left-0 h-full w-64 bg-white shadow-xl flex flex-col">
+            <div class="p-4 border-b border-gray-200"><h2 class="text-xl font-bold text-primary">Menú</h2></div>
+            <div class="flex-1 p-2">
+                <a href="#" data-target="dashboard" class="menu-item flex items-center gap-3 p-3 text-gray-700 hover:bg-light-gray font-semibold rounded-lg">
+                    <i class="ph-bold ph-clipboard-text text-xl"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" data-target="agregar-productos" class="menu-item flex items-center gap-3 p-3 text-gray-700 hover:bg-light-gray font-semibold rounded-lg">
+                    <i class="ph-bold ph-truck text-xl"></i>
+                    <span>Agregar Productos</span>
+                </a>
+                <a href="#" data-target="inventario" class="menu-item flex items-center gap-3 p-3 text-gray-700 hover:bg-light-gray font-semibold rounded-lg">
+                    <i class="ph-bold ph-cube text-xl"></i>
+                    <span>Inventario</span>
+                </a>
+                <a href="#" data-target="reportes" class="menu-item flex items-center gap-3 p-3 text-gray-700 hover:bg-light-gray font-semibold rounded-lg">
+                    <i class="ph-bold ph-file-text text-xl"></i>
+                    <span>Reportes</span>
+                </a>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <a href="#" id="logout-btn" class="flex items-center gap-3 p-3 text-red-500 hover:bg-red-50 rounded-lg font-semibold">
+                    <i class="ph-bold ph-sign-out text-xl"></i>
+                    <span>Cerrar Sesión</span>
+                </a>
+            </div>
+        </nav>
+        
+        <!-- OVERLAY -->
+        <div id="overlay" class="overlay absolute inset-0 bg-black bg-opacity-50 hidden"></div>
+
+        <!-- MODAL PARA AGREGAR PRODUCTO -->
+        <div id="add-product-modal" class="modal-screen absolute top-0 left-0 w-full h-full bg-white flex flex-col">
+            <header class="flex items-center justify-between p-4 border-b">
+                <h2 class="text-lg font-bold text-primary">Agregar Producto</h2>
+                <button id="close-modal-btn" class="p-2 rounded-full hover:bg-gray-100"><i class="ph ph-x"></i></button>
+            </header>
+            <main class="flex-1 p-6 overflow-y-auto">
+                <form id="add-product-form" class="space-y-4">
+                    <div><label class="text-sm font-medium text-secondary">Nombre</label><input name="name" type="text" class="w-full mt-1 px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"></div>
+                    <div><label class="text-sm font-medium text-secondary">Marca</label><input name="brand" type="text" class="w-full mt-1 px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"></div>
+                    <div><label class="text-sm font-medium text-secondary">Categoría</label><select name="category" class="w-full mt-1 px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"><option>Frutas y Verduras</option><option>Lácteos</option><option>Carnes</option><option>Almacén</option></select></div>
+                    <div>
+                        <label for="entryDateInput" class="text-sm font-medium text-secondary">Fecha de entrada</label>
+                        <div class="relative mt-1">
+                             <input name="entryDate" id="entryDateInput" type="date" class="w-full px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent">
+                             <label for="entryDateInput" class="absolute inset-y-0 right-0 flex items-center pr-4 cursor-pointer">
+                                 <i class="ph ph-calendar text-secondary"></i>
+                             </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="expiryDateInput" class="text-sm font-medium text-secondary">Fecha de vencimiento</label>
+                         <div class="relative mt-1">
+                            <input name="expiryDate" id="expiryDateInput" type="date" class="w-full px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent">
+                            <label for="expiryDateInput" class="absolute inset-y-0 right-0 flex items-center pr-4 cursor-pointer">
+                               <i class="ph ph-calendar text-secondary"></i>
+                            </label>
+                        </div>
+                    </div>
+                    <div><label class="text-sm font-medium text-secondary">Cantidad</label><input name="quantity" type="number" class="w-full mt-1 px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"></div>
+                    <div><label class="text-sm font-medium text-secondary">Peso (kg)</label><input name="weight" type="number" step="0.01" class="w-full mt-1 px-4 py-3 bg-light-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"></div>
+                </form>
+            </main>
+            <footer class="p-4 space-y-3 border-t">
+                <button id="add-manual-btn" class="w-full flex items-center justify-center gap-2 bg-primary text-white font-semibold py-3 rounded-lg"><i class="ph ph-upload-simple"></i>Agregar Manual</button>
+                <button id="scan-code-btn" class="w-full flex items-center justify-center gap-2 bg-secondary text-white font-semibold py-3 rounded-lg"><i class="ph ph-camera"></i>Escanear Código</button>
+            </footer>
+        </div>
+        
+        <!-- MODAL PARA DETALLE DE PRODUCTO -->
+        <div id="product-detail-modal" class="modal-screen absolute top-0 left-0 w-full h-full bg-background flex flex-col">
+             <header class="flex items-center p-4">
+                <button id="close-detail-btn" class="flex items-center text-secondary font-semibold">
+                    <i class="ph-bold ph-arrow-left text-xl mr-2"></i>
+                    Atrás
+                </button>
+            </header>
+            <main class="flex-1 p-6 pt-0 overflow-y-auto text-center">
+                <div class="w-40 h-40 bg-gray-200 rounded-md mb-6 mx-auto"></div>
+                <h2 id="detail-name" class="text-2xl font-bold text-primary">Nombre del Producto</h2>
+                <p id="detail-brand" class="text-secondary mb-4">Marca</p>
+                <div class="bg-white p-4 rounded-lg shadow-sm border text-left space-y-3">
+                    <div><p class="text-sm text-secondary">Nro de Código</p><p id="detail-code" class="font-semibold text-primary"></p></div>
+                    <div><p class="text-sm text-secondary">Fecha de Caducidad</p><p id="detail-expiry" class="font-semibold text-primary"></p></div>
+                    <div><p class="text-sm text-secondary">Cantidad / Peso</p><p id="detail-qty-weight" class="font-semibold text-primary"></p></div>
+                </div>
+                <h3 class="text-lg font-bold text-primary mt-8 mb-4 text-left">Historial de Carga</h3>
+                <div id="detail-history-list" class="space-y-3"></div>
+            </main>
+        </div>
+        
+        <!-- MODAL PARA FILTROS DE REPORTES -->
+        <div id="filter-modal" class="filter-modal absolute top-16 right-4 bg-white rounded-lg shadow-xl border p-4 w-64 z-40 hidden opacity-0 scale-95">
+             <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-primary">Filtrar</h3>
+                <button id="close-filter-btn" class="p-1 rounded-full hover:bg-gray-100"><i class="ph ph-x"></i></button>
+            </div>
+            <div class="space-y-3">
+                <label class="flex items-center"><input type="checkbox" id="filter-added" checked class="mr-2"> Producto cargado</label>
+                <label class="flex items-center"><input type="checkbox" id="filter-expired" checked class="mr-2"> Producto vencido</label>
+                <label class="flex items-center"><input type="checkbox" id="filter-expiring" checked class="mr-2"> Producto por vencer</label>
+                <div class="relative">
+                    <label class="flex items-center"><input type="checkbox" id="filter-date-enabled" class="mr-2"> Fecha</label>
+                    <input type="date" id="filter-date" class="w-full mt-1 p-2 border rounded-md text-sm">
+                </div>
+            </div>
+             <div class="mt-4 flex gap-2">
+                <button id="clear-filter-btn" class="w-full text-sm bg-gray-200 text-primary font-semibold py-2 rounded-lg">Limpiar</button>
+                <button id="apply-filter-btn" class="w-full text-sm bg-primary text-white font-semibold py-2 rounded-lg">Hecho</button>
+            </div>
+        </div>
+
+        <!-- MODAL PARA ESCÁNER -->
+        <div id="scanner-modal" class="modal-screen absolute top-0 left-0 w-full h-full bg-black flex-col justify-center items-center hidden">
+            <video id="camera-feed" class="w-full h-full object-cover"></video>
+            <button id="close-scanner-btn" class="absolute top-4 right-4 bg-white/20 text-white p-3 rounded-full z-10"><i class="ph ph-x text-2xl"></i></button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- STATE & CONSTANTS ---
+    let FICTITIOUS_EMAIL = 'admin@admin.com';
+    let FICTITIOUS_PASSWORD = 'admin1234';
+    const FICTITIOUS_CODE = '000000';
+    let products = [];
+    let eventLog = [];
+    let activeFilters = { added: true, expired: true, expiring: true, date: null };
+    const sectionTitles = {
+        dashboard: 'Dashboard',
+        'agregar-productos': 'Agregar Productos',
+        inventario: 'Inventario',
+        reportes: 'Reportes'
+    };
+
+    // --- DOM ELEMENTS ---
+    const authFlowContainer = document.getElementById('auth-flow-container');
+    const allAuthScreens = authFlowContainer.querySelectorAll('.auth-screen');
+    const navigationButtons = document.querySelectorAll('[data-navigate]');
+    const mainApp = document.getElementById('main-app');
+    
+    // Auth elements
+    const loginBtn = document.getElementById('login-btn');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const loginError = document.getElementById('login-error');
+    const sendCodeBtn = document.getElementById('send-code-btn');
+    const forgotEmailInput = document.getElementById('forgot-email');
+    const forgotEmailError = document.getElementById('forgot-email-error');
+    const forgotPasswordMessage = document.getElementById('forgot-password-message');
+    const codeInputs = document.querySelectorAll('.code-input');
+    const codeErrorMessage = document.getElementById('code-error-message');
+    const savePasswordBtn = document.getElementById('save-password-btn');
+    const newPasswordInput = document.getElementById('new-password');
+    const confirmPasswordInput = document.getElementById('confirm-password');
+    const passwordMismatchError = document.getElementById('password-mismatch-error');
+    const resultContent = document.getElementById('result-content');
+
+    // Main App elements
+    const menuToggleBtn = document.getElementById('menu-toggle-btn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const userNameSpan = document.getElementById('user-name');
+    const menuItems = document.querySelectorAll('.menu-item');
+    const appSections = document.querySelectorAll('.app-section');
+    const logoutBtn = document.getElementById('logout-btn');
+    const addProductFab = document.getElementById('add-product-fab');
+    const addProductModal = document.getElementById('add-product-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const addManualBtn = document.getElementById('add-manual-btn');
+    const agregarProductosList = document.getElementById('agregar-productos-list');
+    const inventarioList = document.getElementById('inventario-list');
+    const productDetailModal = document.getElementById('product-detail-modal');
+    const closeDetailBtn = document.getElementById('close-detail-btn');
+    const reportsLog = document.getElementById('reports-log');
+    const headerTitle = document.getElementById('header-title');
+    const filterBtn = document.getElementById('filter-btn');
+    const filterModal = document.getElementById('filter-modal');
+    const closeFilterBtn = document.getElementById('close-filter-btn');
+    const applyFilterBtn = document.getElementById('apply-filter-btn');
+    const clearFilterBtn = document.getElementById('clear-filter-btn');
+
+    // --- EVENT LOGGING & REPORTING ---
+    function logEvent(type, message, productId = null) { eventLog.push({ type, message, timestamp: new Date(), productId }); }
+    function renderReports() {
+        reportsLog.innerHTML = '';
+        const filteredLog = eventLog.filter(event => {
+            if (!activeFilters[event.type]) return false;
+            if (activeFilters.date) {
+                const eventDate = event.timestamp.toISOString().split('T')[0];
+                if (eventDate !== activeFilters.date) return false;
+            }
+            return true;
+        }).sort((a, b) => b.timestamp - a.timestamp);
+
+        if (filteredLog.length === 0) {
+            reportsLog.innerHTML = `<div class="text-center py-10"><p class="text-secondary">No hay eventos que coincidan con los filtros.</p></div>`;
+            return;
+        }
+
+        filteredLog.forEach(event => {
+            let icon, colorClass;
+            switch (event.type) {
+                case 'added': icon = 'ph-arrow-circle-up'; colorClass = 'bg-green-100 text-green-700'; break;
+                case 'expired': icon = 'ph-warning-circle'; colorClass = 'bg-red-100 text-red-700'; break;
+                case 'expiring': icon = 'ph-timer'; colorClass = 'bg-yellow-100 text-yellow-700'; break;
+                default: icon = 'ph-info'; colorClass = 'bg-gray-100 text-gray-700';
+            }
+            reportsLog.innerHTML += `<div class="report-card flex items-start gap-4 p-3 bg-white rounded-lg border" ${event.productId ? `data-product-id="${event.productId}"` : ''}><div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${colorClass}"><i class="ph-bold ${icon} text-xl"></i></div><div><p class="text-primary font-medium">${event.message}</p><p class="text-sm text-secondary">${event.timestamp.toLocaleString('es-ES')}</p></div></div>`;
+        });
+    }
+
+    function checkProductsForNotifications() {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const sevenDaysFromNow = new Date(today); sevenDaysFromNow.setDate(today.getDate() + 7);
+        products.forEach(p => {
+            if (!p.expiryDate) return;
+            const expiryDate = new Date(p.expiryDate + 'T00:00:00');
+            if (expiryDate < today && !p.expiredNotified) {
+                logEvent('expired', `El producto '${p.name}' ha vencido.`, p.id); p.expiredNotified = true;
+            } else if (expiryDate <= sevenDaysFromNow && expiryDate >= today && !p.expiringNotified) {
+                 logEvent('expiring', `El producto '${p.name}' está próximo a vencer.`, p.id); p.expiringNotified = true;
+            }
+        });
+    }
+
+    // --- DATA & RENDER FUNCTIONS ---
+    function updateDashboard() {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        let totalQty = 0, totalWeight = 0, expiringQty = 0, expiringWeight = 0, expiredQty = 0, expiredWeight = 0;
+        const sevenDaysFromNow = new Date(today); sevenDaysFromNow.setDate(today.getDate() + 7);
+        products.forEach(p => {
+            const qty = parseInt(p.quantity) || 0; const weight = parseFloat(p.weight) || 0;
+            totalQty += qty; totalWeight += weight;
+            if (p.expiryDate) {
+                const expiryDate = new Date(p.expiryDate + 'T00:00:00');
+                if (expiryDate < today) { expiredQty += qty; expiredWeight += weight; } 
+                else if (expiryDate <= sevenDaysFromNow) { expiringQty += qty; expiringWeight += weight; }
+            }
+        });
+        document.getElementById('total-summary').textContent = `${totalQty} ud. / ${totalWeight.toFixed(2)} kg.`;
+        document.getElementById('expiring-summary').textContent = `${expiringQty} ud. / ${expiringWeight.toFixed(2)} kg.`;
+        document.getElementById('expired-summary').textContent = `${expiredQty} ud. / ${expiredWeight.toFixed(2)} kg.`;
+    }
+
+    function renderProducts() {
+        agregarProductosList.innerHTML = ''; inventarioList.innerHTML = '';
+        if (products.length === 0) {
+            const emptyMessageAdd = `<div class="text-center py-10"><p class="text-secondary">No hay productos aquí.</p><p class="text-sm text-gray-400">Usa el botón '+' para agregar uno.</p></div>`;
+            const emptyMessageInventory = `<div class="text-center py-10"><p class="text-secondary">No hay productos en el inventario.</p></div>`;
+            agregarProductosList.innerHTML = emptyMessageAdd; 
+            inventarioList.innerHTML = emptyMessageInventory; 
+            return;
+        }
+        const sortedProducts = [...products].sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+        sortedProducts.forEach(product => {
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const expiryDate = new Date(product.expiryDate + 'T00:00:00');
+            const diffDays = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+            let statusColor = 'text-green-600', statusText = `Vence en ${diffDays} días`;
+            if (diffDays < 0) { statusColor = 'text-red-600'; statusText = `Vencido hace ${Math.abs(diffDays)} días`; }
+            else if (diffDays <= 7) { statusColor = 'text-yellow-600'; }
+            if (diffDays === 0) { statusText = `Vence hoy`; } else if (diffDays === 1) { statusText = `Vence mañana`; }
+            const cardHTML = `<div class="product-card bg-white p-4 rounded-lg shadow-sm border" data-product-id="${product.id}"><div class="flex justify-between items-start"><div><p class="font-bold text-primary">${product.name} <span class="font-normal text-sm text-secondary">${product.brand}</span></p><p class="text-sm text-secondary">${parseInt(product.quantity).toFixed(0)} ud. / ${parseFloat(product.weight).toFixed(2)} kg.</p></div><div class="text-right flex-shrink-0 ml-4"><p class="text-sm font-semibold ${statusColor}">${statusText}</p><p class="text-xs text-gray-400">Venc: ${new Date(product.expiryDate + 'T00:00:00').toLocaleDateString('es-ES')}</p></div></div></div>`;
+            agregarProductosList.innerHTML += cardHTML; inventarioList.innerHTML += cardHTML;
+        });
+    }
+
+    function showProductDetail(productId) {
+        const product = products.find(p => p.id == productId);
+        if (!product) return;
+        document.getElementById('detail-name').textContent = product.name;
+        document.getElementById('detail-brand').textContent = product.brand;
+        document.getElementById('detail-code').textContent = product.id;
+        document.getElementById('detail-expiry').textContent = new Date(product.expiryDate + 'T00:00:00').toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('detail-qty-weight').textContent = `${parseInt(product.quantity).toFixed(0)} ud. / ${parseFloat(product.weight).toFixed(2)} kg.`;
+        document.getElementById('detail-history-list').innerHTML = `<div class="bg-white p-4 rounded-lg shadow-sm border text-left"><div class="flex justify-between items-center"><div><p class="font-semibold text-primary">Carga Inicial</p><p class="text-sm text-secondary">${parseInt(product.quantity).toFixed(0)} ud.</p></div><div class="text-right"><p class="text-sm text-secondary">Fecha de carga</p><p class="text-sm font-medium text-primary">${new Date(product.entryDate + 'T00:00:00').toLocaleDateString('es-ES')}</p></div></div></div>`;
+        productDetailModal.classList.add('open');
+    }
+
+    // --- MAIN APP NAVIGATION & EVENT LISTENERS ---
+    function showSection(sectionName) {
+        if (sectionName === 'reportes') { checkProductsForNotifications(); renderReports(); }
+        headerTitle.textContent = sectionTitles[sectionName] || 'FreshGuard';
+        filterBtn.classList.toggle('hidden', sectionName !== 'reportes');
+        appSections.forEach(section => section.classList.toggle('active', section.dataset.section === sectionName));
+        addProductFab.classList.toggle('hidden', sectionName !== 'agregar-productos');
+        closeMenu();
+    }
+
+    function openMenu() { sidebar.classList.add('open'); overlay.classList.add('open'); overlay.classList.remove('hidden'); }
+    function closeMenu() { sidebar.classList.remove('open'); overlay.classList.remove('open'); setTimeout(() => overlay.classList.add('hidden'), 300); }
+
+    menuToggleBtn.addEventListener('click', openMenu);
+    overlay.addEventListener('click', closeMenu);
+    menuItems.forEach(item => item.addEventListener('click', (e) => { e.preventDefault(); showSection(item.dataset.target); }));
+    logoutBtn.addEventListener('click', (e) => { e.preventDefault(); window.location.reload(); });
+
+    // Product interaction listeners
+    addProductFab.addEventListener('click', () => addProductModal.classList.add('open'));
+    closeModalBtn.addEventListener('click', () => addProductModal.classList.remove('open'));
+    closeDetailBtn.addEventListener('click', () => productDetailModal.classList.remove('open'));
+    mainApp.addEventListener('click', (e) => {
+        const productCard = e.target.closest('.product-card');
+        const reportCard = e.target.closest('.report-card');
+        if (productCard) { showProductDetail(productCard.dataset.productId); }
+        if (reportCard && reportCard.dataset.productId) { showProductDetail(reportCard.dataset.productId); }
+    });
+
+    addManualBtn.addEventListener('click', () => {
+        const form = document.getElementById('add-product-form');
+        const formData = new FormData(form);
+        if (!formData.get('name') || !formData.get('expiryDate')) { alert("Por favor, completa al menos el nombre y la fecha de vencimiento."); return; }
+        const newProduct = { id: Date.now(), name: formData.get('name'), brand: formData.get('brand'), category: formData.get('category'), entryDate: formData.get('entryDate'), expiryDate: formData.get('expiryDate'), quantity: formData.get('quantity') || 1, weight: formData.get('weight') || 0, expiredNotified: false, expiringNotified: false };
+        products.push(newProduct);
+        logEvent('added', `Se agregó '${newProduct.name}' al inventario.`, newProduct.id);
+        renderProducts(); updateDashboard();
+        form.reset(); addProductModal.classList.remove('open');
+    });
+    
+    // Filter logic
+    function toggleFilterModal(show) {
+        if (show) {
+            filterModal.classList.remove('hidden');
+            setTimeout(() => filterModal.classList.remove('opacity-0', 'scale-95'), 10);
+        } else {
+            filterModal.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => filterModal.classList.add('hidden'), 200);
+        }
+    }
+    filterBtn.addEventListener('click', () => toggleFilterModal(true));
+    closeFilterBtn.addEventListener('click', () => toggleFilterModal(false));
+    applyFilterBtn.addEventListener('click', () => {
+        activeFilters.added = document.getElementById('filter-added').checked;
+        activeFilters.expired = document.getElementById('filter-expired').checked;
+        activeFilters.expiring = document.getElementById('filter-expiring').checked;
+        activeFilters.date = document.getElementById('filter-date-enabled').checked ? document.getElementById('filter-date').value : null;
+        renderReports();
+        toggleFilterModal(false);
+    });
+    clearFilterBtn.addEventListener('click', () => {
+        document.getElementById('filter-added').checked = true;
+        document.getElementById('filter-expired').checked = true;
+        document.getElementById('filter-expiring').checked = true;
+        document.getElementById('filter-date-enabled').checked = false;
+        document.getElementById('filter-date').value = '';
+        applyFilterBtn.click();
+    });
+
+    // --- AUTHENTICATION LOGIC ---
+    function showAuthScreen(screenName) { allAuthScreens.forEach(s => s.classList.toggle('active', s.dataset.screen === screenName)); }
+    navigationButtons.forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); showAuthScreen(b.dataset.navigate); }));
+    
+    loginBtn.addEventListener('click', () => {
+        if (emailInput.value === FICTITIOUS_EMAIL && passwordInput.value === FICTITIOUS_PASSWORD) {
+            authFlowContainer.classList.add('hidden');
+            mainApp.classList.remove('hidden'); mainApp.classList.add('flex');
+            loginError.classList.add('hidden');
+            const userName = emailInput.value.split('@')[0];
+            userNameSpan.textContent = userName.charAt(0).toUpperCase() + userName.slice(1);
+            renderProducts(); updateDashboard(); showSection('dashboard');
+        } else { loginError.classList.remove('hidden'); }
+    });
+
+    sendCodeBtn.addEventListener('click', () => {
+        if (forgotEmailInput.value === FICTITIOUS_EMAIL) {
+            forgotEmailError.classList.add('hidden');
+            forgotPasswordMessage.textContent = 'Ingresa tu email para recibir un código de verificación.';
+            forgotPasswordMessage.classList.remove('text-red-500');
+            showAuthScreen('enter-code');
+            codeInputs[0].focus();
+        } else {
+            forgotPasswordMessage.textContent = 'Email no registrado. Ingrese otro email.';
+            forgotPasswordMessage.classList.add('text-red-500');
+            forgotEmailError.classList.remove('hidden');
+        }
+    });
+
+    codeInputs.forEach((input, index) => {
+        input.addEventListener('input', () => {
+            if (input.value && index < codeInputs.length - 1) { codeInputs[index + 1].focus(); }
+            let code = Array.from(codeInputs).map(i => i.value).join('');
+            if (code.length === 6) {
+                if (code === FICTITIOUS_CODE) {
+                    showAuthScreen('reset-password');
+                    codeErrorMessage.classList.add('hidden');
+                    codeInputs.forEach(i => i.value = '');
+                } else {
+                    codeErrorMessage.classList.remove('hidden');
+                    codeInputs.forEach(i => i.value = '');
+                    codeInputs[0].focus();
+                }
+            } else { codeErrorMessage.classList.add('hidden'); }
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !input.value && index > 0) { codeInputs[index - 1].focus(); }
+        });
+    });
+
+    savePasswordBtn.addEventListener('click', () => {
+        if (newPasswordInput.value && newPasswordInput.value === confirmPasswordInput.value) {
+            FICTITIOUS_PASSWORD = newPasswordInput.value;
+            passwordMismatchError.classList.add('hidden');
+            showAuthScreen('result');
+            resultContent.innerHTML = `<h2 class="text-3xl font-bold text-primary mb-4">Clave Actualizada</h2><div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6"><svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg></div><p class="text-secondary mb-8">Tu contraseña ha sido restablecida.</p><button data-navigate-final="login" class="w-full max-w-xs bg-primary text-white font-semibold py-3 rounded-lg">Volver a Login</button>`;
+            resultContent.querySelector('[data-navigate-final]').addEventListener('click', (e) => { e.preventDefault(); showAuthScreen('login'); });
+        } else { passwordMismatchError.classList.remove('hidden'); }
+    });
+
+    // --- INITIALIZATION ---
+    showAuthScreen('splash');
+});
+</script>
+
+</body>
+</html>
+
